@@ -18,7 +18,7 @@
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="Polly.Core" Version="8.9.1" />
     <PackageVersion Include="Testcontainers.K3s" Version="4.17.0" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>
