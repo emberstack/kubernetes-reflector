@@ -99,7 +99,7 @@ public abstract class ResourceMirror<TResource>(ILogger logger, IKubernetes kube
                                 {
                                     Logger.LogDebug("Deleting {objNsName} - Source {sourceNsName} has been deleted",
                                         reflectionNsName, objNsName);
-                                    await OnResourceDelete(reflectionNsName);
+                                    await TryResourceDelete(reflectionNsName);
                                 }
 
                             _autoSources.Remove(objNsName, out _);
@@ -162,7 +162,7 @@ public abstract class ResourceMirror<TResource>(ILogger logger, IKubernetes kube
                         Logger.LogDebug(
                             "Deleting {reflectionNsName} - namespace {ns} no longer matches selector for source {sourceNsName}",
                             reflectionNsName, ns.Name(), sourceNsName);
-                        await OnResourceDelete(reflectionNsName);
+                        await TryResourceDelete(reflectionNsName);
                     }
                 }
 
@@ -258,7 +258,7 @@ public abstract class ResourceMirror<TResource>(ILogger logger, IKubernetes kube
                             "Source {sourceNsName} no longer permits the auto reflection to {reflectionNsName}. " +
                             "Deleting {reflectionNsName}.",
                             objNsName, reflectionNsName, reflectionNsName);
-                        await OnResourceDelete(reflectionNsName);
+                        await TryResourceDelete(reflectionNsName);
                     }
                 }
 
@@ -376,7 +376,7 @@ public abstract class ResourceMirror<TResource>(ILogger logger, IKubernetes kube
                 {
                     Logger.LogInformation("Source {sourceNsName} no longer exists. Deleting {reflectionNsName}.",
                         sourceNsName, objNsName);
-                    await OnResourceDelete(objNsName);
+                    await TryResourceDelete(objNsName);
                     return;
                 }
 
@@ -390,7 +390,7 @@ public abstract class ResourceMirror<TResource>(ILogger logger, IKubernetes kube
                     {
                         Logger.LogInformation("Source {sourceNsName} no longer exists. Deleting {reflectionNsName}.",
                             sourceNsName, objNsName);
-                        await OnResourceDelete(objNsName);
+                        await TryResourceDelete(objNsName);
                         return;
                     }
 
@@ -409,7 +409,7 @@ public abstract class ResourceMirror<TResource>(ILogger logger, IKubernetes kube
                         "Source {sourceNsName} no longer permits the auto reflection to {reflectionNsName}. Deleting {reflectionNsName}.",
                         sourceNsName, objNsName,
                         objNsName);
-                    await OnResourceDelete(objNsName);
+                    await TryResourceDelete(objNsName);
                 }
 
                 break;
@@ -452,7 +452,7 @@ public abstract class ResourceMirror<TResource>(ILogger logger, IKubernetes kube
             .Select(s => s.NamespacedName())
             .ToList();
 
-        foreach (var reference in toDelete) await OnResourceDelete(reference);
+        foreach (var reference in toDelete) await TryResourceDelete(reference);
 
         sourceObj ??= await TryResourceGet(sourceNsName, cancellationToken);
         if (sourceObj is null) return;
@@ -618,6 +618,19 @@ public abstract class ResourceMirror<TResource>(ILogger logger, IKubernetes kube
     protected abstract Task OnResourceConfigurePatch(TResource source, JsonPatchDocument<TResource> patchDoc);
     protected abstract Task OnResourceCreate(TResource item, string ns);
     protected abstract Task<TResource> OnResourceClone(TResource sourceResource);
+
+    private async Task TryResourceDelete(NamespacedName resourceNsName)
+    {
+        try
+        {
+            await OnResourceDelete(resourceNsName);
+        }
+        catch (HttpOperationException ex) when (ex.Response.StatusCode == HttpStatusCode.NotFound)
+        {
+            Logger.LogDebug("Could not delete {nsName} because it could not be found", resourceNsName);
+        }
+    }
+
     protected abstract Task OnResourceDelete(NamespacedName resourceId);
 
 
