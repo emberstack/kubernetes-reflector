@@ -289,6 +289,13 @@ public abstract class ResourceMirror<TResource>(ILogger logger, IKubernetes kube
                             continue;
                         }
 
+                        //The reflection was pointed to a different source. Stop tracking it for this one
+                        if (reflectionProperties.Reflects != objNsName)
+                        {
+                            reflectionList.Remove(reflectionNsName);
+                            continue;
+                        }
+
                         if (reflectionProperties.ReflectedVersion == objProperties.ResourceVersion)
                         {
                             Logger.LogDebug(
